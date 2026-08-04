@@ -1,0 +1,8 @@
+#!/bin/bash
+# a real general-purpose user + desktop autologin (no chpasswd: PAM/dev absent in the build chroot)
+id user >/dev/null 2>&1 || useradd -m -s /bin/bash -G sudo,netdev,audio,video,plugdev user || true
+mkdir -p /etc/sudoers.d && echo "user ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/90-nightshift && chmod 440 /etc/sudoers.d/90-nightshift
+systemctl set-default graphical.target >/dev/null 2>&1 || true
+mkdir -p /etc/lightdm/lightdm.conf.d
+printf "[Seat:*]\nautologin-user=user\nautologin-user-timeout=0\n" > /etc/lightdm/lightdm.conf.d/50-nightshift.conf
+true

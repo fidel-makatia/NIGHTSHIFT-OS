@@ -1,0 +1,5 @@
+NAME="NightShift GP"
+PRETTY_NAME="NightShift GP — general-purpose Linux + agentic layer (Arm)"
+ID=nightshift
+ID_LIKE=debian
+VERSION="0.1"

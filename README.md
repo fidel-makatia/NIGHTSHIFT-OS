@@ -116,7 +116,9 @@ assistants can't go.
 
 ## Build the bootable distro
 
-Two real paths: **[`distro/`](distro/README.md)** — `build-nightshift-os.sh` builds an Ubuntu-noble arm64 rootfs with the model, agent, web console, CI, and background runtime baked in as systemd services (proven to boot via `systemd-nspawn`). **[`image/`](image/README.md)** — an [`mkosi`](https://github.com/systemd/mkosi) project that builds a **standalone-bootable UEFI disk image** (GPT + ESP + systemd-boot + its own kernel), **booted as a VM in QEMU under UEFI firmware all the way to the NightShift OS login shell** (capture in `image/README.md`). It is a Linux *distribution* (Debian/Ubuntu-based), not a new kernel — "OS" in the sense Ubuntu/RHEL/Android are.
+Two real paths: **[`distro/`](distro/README.md)** — `build-nightshift-os.sh` builds an Ubuntu-noble arm64 rootfs with the model, agent, web console, CI, and background runtime baked in as systemd services (proven to boot via `systemd-nspawn`). **[`image/`](image/README.md)** — an [`mkosi`](https://github.com/systemd/mkosi) project that builds a **standalone-bootable UEFI disk image** (GPT + ESP + systemd-boot + its own kernel), **booted as a VM in QEMU under UEFI firmware all the way to the NightShift OS login shell** (capture in `image/README.md`). **[`image-gp/`](image-gp/README.md)** — a **full general-purpose desktop distribution**: XFCE + Firefox + NetworkManager + apt + a user account + the agentic layer (a Linux distribution in the Ubuntu/Fedora sense; boots to the graphical desktop stack, verified — the desktop renders on real hardware / a GPU-backed VM, not a headless emulator).
+
+It is a Linux *distribution* (Debian/Ubuntu-based), not a new kernel — "OS" in the sense Ubuntu/RHEL/Android are.
 
 ## How it differs from a normal Linux server
 
