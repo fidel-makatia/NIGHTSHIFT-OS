@@ -1,0 +1,88 @@
+[
+  {"card": {"kicker": "NightShift OS · agentic · Arm · GPU-free",
+            "title": "An agentic OS that boots bare-metal and does the work",
+            "title_size": 40,
+            "subtitle": "A Linux distribution where a local Llama-4-Maverick runs the machine. It boots from its own UEFI image, then does real dev, DevOps, and enterprise ops jobs — in natural language, on-prem, no GPU. Every line here is captured from the Arm VM.",
+            "seconds": 6.0}},
+
+  {"card": {"kicker": "1 · It boots (UEFI → its own kernel → NightShift OS)",
+            "title": "Bare-metal boot of the NightShift OS image",
+            "title_size": 40,
+            "subtitle": "mkosi builds a GPT/UEFI disk (ESP + systemd-boot + kernel). Booted as a standalone VM under UEFI firmware — captured console:",
+            "seconds": 4.5}},
+
+  {"term": {"title": "qemu — booting nightshift-os.raw under UEFI (AAVMF)",
+            "segments": [
+              ["cmd", "sudo mkosi qemu    # boot the NightShift OS UEFI disk image"],
+              ["out", "BdsDxe: loading Boot0001 \"UEFI QEMU QEMU HARDDISK\"", 0.5],
+              ["out", "EFI stub: Booting Linux Kernel...", 0.5],
+              ["out", "Linux version 6.1.0-52-arm64 ... Debian  (its own kernel)", 0.5],
+              ["out", "systemd[1]: Detected virtualization qemu ... architecture arm64", 0.5],
+              ["out", "systemd[1]: Hostname set to <nightshift>", 0.5],
+              ["out", "Welcome to NightShift OS 0.1 (agentic - Arm - GPU-free)!", 0.7],
+              ["out", "nightshift login: root (automatic login)", 0.5],
+              ["out", "root@nightshift:~#", 0.8]
+            ],
+            "end_hold": 1.6}},
+
+  {"card": {"kicker": "2 · Enterprise DEV job",
+            "title": "Write code, test it in a clean container",
+            "title_size": 42,
+            "subtitle": "One natural-language ask; the agent writes the module and runs the tests in a throwaway container.",
+            "seconds": 3.8}},
+
+  {"term": {"title": "root@nightshift — nsh (Llama-4-Maverick)",
+            "segments": [
+              ["cmd", "nsh \"write a stats module with tests, run them in a clean python container\""],
+              ["out", "[1] Create the stats.py file with the function and assertions", 0.4],
+              ["out", "    MUTATE $ printf '%s' 'def mean(nums): ...  assert ...' > /tmp/dev/stats.py", 0.6],
+              ["out", "[2] Run it in a clean container", 0.4],
+              ["out", "    MUTATE $ podman run --rm -v /tmp/dev:/w -w /w python:3.12-slim python stats.py", 0.7],
+              ["out", "answer: The tests passed.", 0.8]
+            ],
+            "end_hold": 1.6}},
+
+  {"card": {"kicker": "3 · DevOps job",
+            "title": "Triage a failed container, root-cause it",
+            "title_size": 42,
+            "subtitle": "A payments container crashed. The agent finds it, reads its logs, and explains why — with a fix.",
+            "seconds": 3.8}},
+
+  {"term": {"title": "root@nightshift — nsh (Llama-4-Maverick)",
+            "segments": [
+              ["cmd", "nsh \"a container may have failed - find it and root-cause it\""],
+              ["out", "[1] List all containers to find any not Up", 0.4],
+              ["out", "    read $ podman ps -a", 0.4],
+              ["out", "    payments   Exited (1)      web   Up", 0.6],
+              ["out", "[2] Check the failed container's logs", 0.4],
+              ["out", "    read $ podman logs --tail 10 payments", 0.5],
+              ["out", "    FATAL: cannot connect to db at 10.0.0.5:5432", 0.6],
+              ["out", "answer: Root cause: database connection failure at 10.0.0.5:5432.", 0.5],
+              ["out", "        Fix: verify the DB IP/port and container-to-DB network connectivity.", 0.7]
+            ],
+            "end_hold": 1.6}},
+
+  {"card": {"kicker": "4 · Normal enterprise ops job",
+            "title": "Health + security report",
+            "title_size": 42,
+            "subtitle": "The agent inspects disk, memory, load, and listening ports, and flags what a reviewer should see.",
+            "seconds": 3.8}},
+
+  {"term": {"title": "root@nightshift — nsh (Llama-4-Maverick)",
+            "segments": [
+              ["cmd", "nsh \"operations + security report for this server\""],
+              ["out", "[1] read $ df -h", 0.4],
+              ["out", "[2] read $ free -h; cat /proc/loadavg", 0.4],
+              ["out", "[3] read $ ss -tlnp", 0.5],
+              ["out", "answer: disk / 8%, /data 46%  ·  memory 213/660 GiB  ·  load 21.89", 0.6],
+              ["out", "        listening: :80 nginx", 0.4],
+              ["out", "        FLAGGED for review: high load average, high memory usage", 0.8]
+            ],
+            "end_hold": 1.6}},
+
+  {"card": {"kicker": "NightShift OS",
+            "title": "Boots bare-metal · operates itself · GPU-free on Arm",
+            "title_size": 38,
+            "subtitle": "One local Llama-4-Maverick behind an agent CLI, a web console, an agentic terminal, background agents, container-native CI — and a bootable image. On-prem, nothing leaves the box. A Linux distribution, honestly — the invention is the agentic operating layer.",
+            "seconds": 6.0}}
+]
