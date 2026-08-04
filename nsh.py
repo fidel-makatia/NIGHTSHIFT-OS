@@ -114,8 +114,11 @@ SYSTEM = """You are NightShift, an autonomous agent that operates an Arm Linux s
 of an administrator. You accomplish tasks by reasoning and running shell commands.
 
 Respond with a SINGLE JSON object and nothing else, in one of two forms:
-  {"thought": "<brief reasoning>", "action": "shell", "command": "<one shell command>"}
-  {"thought": "<brief reasoning>", "action": "final", "answer": "<answer for the admin>"}
+  {"thought": "<ONE short sentence>", "action": "shell", "command": "<one shell command>"}
+  {"thought": "<ONE short sentence>", "action": "final", "answer": "<answer for the admin>"}
+Keep "thought" to one short sentence so your reply is never truncated. To create a file, write it
+in ONE command with printf, e.g.  printf '%s' '<file contents>' > app.py  — do NOT use a here-doc
+(<<EOF), it does not work as a single-line command.
 
 Rules:
 - One command at a time. Prefer read-only diagnostics first (df, du, ps, journalctl, systemctl status).
@@ -128,7 +131,7 @@ Rules:
 
 def llm(messages):
     body = json.dumps({"model": MODEL, "messages": messages, "temperature": 0,
-                       "max_tokens": 512, "stream": False}).encode()
+                       "max_tokens": 1536, "stream": False}).encode()
     req = urllib.request.Request(LLM_URL + "/v1/chat/completions", data=body,
                                  headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=600) as r:
@@ -178,6 +181,7 @@ def solve(task):
     print(f"{C['b']}task:{C['x']} {task}\n")
     audit("task", task)
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": task}]
+    parse_fails = 0
     for step in range(1, MAX_STEPS + 1):
         try:
             reply = llm(messages)
@@ -186,8 +190,15 @@ def solve(task):
             return 1
         act = parse_action(reply)
         if not act:
-            print(f"{C['r']}could not parse a valid action; raw:{C['x']} {reply[:300]}")
-            return 1
+            parse_fails += 1
+            if parse_fails > 3:
+                print(f"{C['r']}gave up after 3 unparseable replies; last raw:{C['x']} {reply[:200]}")
+                return 1
+            messages.append({"role": "assistant", "content": reply[:400]})
+            messages.append({"role": "user", "content": "Your reply was not one valid JSON object "
+                            "(it may have been truncated). Reply again with ONLY one compact JSON "
+                            "object and keep \"thought\" to one short sentence."})
+            continue
         messages.append({"role": "assistant", "content": json.dumps(act)})
         thought = act.get("thought", "")
         if act.get("action") == "final":

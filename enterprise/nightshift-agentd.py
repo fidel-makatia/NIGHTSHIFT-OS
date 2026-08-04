@@ -84,7 +84,7 @@ def run_shell(cmd):
 
 
 def llm(messages):
-    body = json.dumps({"model": MODEL, "messages": messages, "temperature": 0, "max_tokens": 640}).encode()
+    body = json.dumps({"model": MODEL, "messages": messages, "temperature": 0, "max_tokens": 1536}).encode()
     req = urllib.request.Request(LLM_URL + "/v1/chat/completions", data=body,
                                  headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=600) as r:
@@ -119,20 +119,29 @@ You are running UNATTENDED in {mode} mode.
 - In readonly mode, state-changing commands are NOT executed; if you would change something,
   do not run it — describe the recommended action in your final report instead.
 The final report should be concise, correct, and cite the numbers you observed; it will be sent
-to a human via email/Teams."""
+to a human via email/Teams. Keep "thought" to one short sentence so your JSON is never truncated."""
 
 
 def run_job(task, mode, emit=lambda *_: None):
     audit("job", task)
     messages = [{"role": "system", "content": SYSTEM.replace("{mode}", mode)},
                 {"role": "user", "content": task}]
+    parse_fails = 0
     for _ in range(MAX_STEPS):
         try:
-            act = parse_action(llm(messages))
+            reply = llm(messages)
         except Exception as e:  # noqa: BLE001
             return f"agent error: {e}"
+        act = parse_action(reply)
         if not act:
-            return "agent produced no parseable action"
+            parse_fails += 1
+            if parse_fails > 3:
+                return "agent produced no parseable action after retries"
+            messages.append({"role": "assistant", "content": reply[:400]})
+            messages.append({"role": "user", "content": "Your reply was not one valid JSON object "
+                            "(possibly truncated). Reply again with ONLY one compact JSON object, "
+                            "keeping \"thought\" short."})
+            continue
         messages.append({"role": "assistant", "content": json.dumps(act)})
         if act.get("action") == "final":
             return act.get("answer", "").strip()

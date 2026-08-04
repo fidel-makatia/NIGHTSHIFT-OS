@@ -85,12 +85,14 @@ reasoning and running shell commands. Respond with ONE JSON object and nothing e
   {"thought": "...", "action": "final", "answer": "<answer>"}
 Prefer read-only diagnostics first (df, free, ps, journalctl, systemctl status). Only propose a
 state-changing command when the task requires it; the admin approves it in the browser. Cite the
-numbers you observed. Finish with action "final"."""
+numbers you observed. Finish with action "final".
+Keep "thought" to one short sentence so your reply is never truncated. To create a file, use ONE
+printf command, e.g.  printf '%s' '<contents>' > app.py  — do NOT use a here-doc (<<EOF)."""
 
 
 def llm(messages):
     body = json.dumps({"model": MODEL, "messages": messages, "temperature": 0,
-                       "max_tokens": 512}).encode()
+                       "max_tokens": 1536}).encode()
     req = urllib.request.Request(LLM_URL + "/v1/chat/completions", data=body,
                                  headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=600) as r:
@@ -121,6 +123,7 @@ PENDING = {}
 def agent_stream(task, emit):
     audit("task", task)
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": task}]
+    parse_fails = 0
     for step in range(1, MAX_STEPS + 1):
         try:
             reply = llm(messages)
@@ -129,8 +132,15 @@ def agent_stream(task, emit):
             return
         act = parse_action(reply)
         if not act:
-            emit("error", "could not parse agent action")
-            return
+            parse_fails += 1
+            if parse_fails > 3:
+                emit("error", "agent produced no parseable action")
+                return
+            messages.append({"role": "assistant", "content": reply[:400]})
+            messages.append({"role": "user", "content": "Your reply was not one valid JSON object "
+                            "(it may have been truncated). Reply again with ONLY one compact JSON "
+                            "object and keep \"thought\" short."})
+            continue
         messages.append({"role": "assistant", "content": json.dumps(act)})
         if act.get("action") == "final":
             emit("final", act.get("answer", "").strip())
