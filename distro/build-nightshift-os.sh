@@ -48,6 +48,9 @@ install -D -m0755 "$WEB_SRC" "$ROOT/usr/local/bin/nightshift-web"
 install -D -m0755 "$ENT/nightshift-agentd.py" "$ROOT/usr/local/bin/nightshift-agentd"
 install -D -m0644 "$ENT/connectors.py" "$ROOT/usr/local/lib/nightshift/connectors.py"
 install -D -m0755 "$HERE/../devops/nsdev" "$ROOT/usr/local/bin/nsdev"
+install -D -m0755 "$HERE/../ci/nightshift-ci.py" "$ROOT/usr/local/bin/nightshift-ci"
+install -D -m0755 "$HERE/../nightshift-term.py" "$ROOT/usr/local/bin/nightshift-term"
+install -D -m0644 "$HERE/../ci/ci.example.json" "$ROOT/etc/nightshift/ci.json"
 install -D -m0644 "$ENT/agents.example.json" "$ROOT/etc/nightshift/agents.json"
 printf '{"console":{"type":"console"}}\n' > "$ROOT/etc/nightshift/connectors.json"
 : > "$ROOT/etc/nightshift/secrets.env"; chmod 600 "$ROOT/etc/nightshift/secrets.env"
@@ -127,6 +130,39 @@ NoNewPrivileges=yes
 WantedBy=multi-user.target
 EOF
 
+# container-native CI (webhook -> build/test in a container -> agent root-cause -> report)
+cat > "$ROOT/etc/systemd/system/nightshift-ci.service" <<'EOF'
+[Unit]
+Description=NightShift CI (git webhook -> containerized build/test -> agent root-cause)
+After=nightshift-llm.service
+Wants=nightshift-llm.service
+[Service]
+Environment=PYTHONUNBUFFERED=1
+Environment=NIGHTSHIFT_CI_CONF=/etc/nightshift/ci.json
+EnvironmentFile=-/etc/nightshift/secrets.env
+ExecStart=/usr/bin/python3 /usr/local/bin/nightshift-ci
+Restart=on-failure
+RestartSec=10
+[Install]
+WantedBy=multi-user.target
+EOF
+
+# agentic terminal in the browser (xterm <-> PTY running nsh)
+cat > "$ROOT/etc/systemd/system/nightshift-term.service" <<'EOF'
+[Unit]
+Description=NightShift agentic terminal (browser PTY running the nsh agent shell)
+After=nightshift-llm.service
+Wants=nightshift-llm.service
+[Service]
+Environment=PYTHONUNBUFFERED=1
+Environment=NIGHTSHIFT_TERM_CMD=nsh
+ExecStart=/usr/bin/python3 /usr/local/bin/nightshift-term
+Restart=on-failure
+RestartSec=5
+[Install]
+WantedBy=multi-user.target
+EOF
+
 # boot-time agent health check -> refreshes the MOTD with a live summary
 cat > "$ROOT/etc/systemd/system/nightshift-boot-health.service" <<'EOF'
 [Unit]
@@ -161,11 +197,10 @@ fi
 EOF
 
 say "5/6  enable services in the image"
-chroot "$ROOT" systemctl enable nightshift-llm.service nightshift-web.service nightshift-agentd.service nightshift-boot-health.service >/dev/null 2>&1 || {
+NS_UNITS="nightshift-llm nightshift-web nightshift-agentd nightshift-ci nightshift-term nightshift-boot-health"
+chroot "$ROOT" systemctl enable $(printf '%s.service ' $NS_UNITS) >/dev/null 2>&1 || {
   W="$ROOT/etc/systemd/system/multi-user.target.wants"; mkdir -p "$W"
-  for u in nightshift-llm nightshift-web nightshift-agentd nightshift-boot-health; do
-    ln -sf "/etc/systemd/system/$u.service" "$W/$u.service"
-  done
+  for u in $NS_UNITS; do ln -sf "/etc/systemd/system/$u.service" "$W/$u.service"; done
 }
 # root auto-login on the container console (so `nspawn --boot` drops you in)
 mkdir -p "$ROOT/etc/systemd/system/console-getty.service.d"

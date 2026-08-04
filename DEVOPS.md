@@ -65,6 +65,35 @@ land in the repo your engineers already watch:
 ```
 (The sister repo also ships a [PR-review GitHub Action](https://github.com/fidel-makatia/NightShift-a-trillion-parameter-AI-engineer-on-Arm-CPUs) that runs the same local models — an on-prem reviewer with no code leaving your infra.)
 
+## Container-native CI (`nightshift-ci`)
+
+A git webhook lands on the box; NightShift clones the commit, runs the build/test **in a clean
+rootless container**, and — when it fails — a local agent **root-causes the log** and reports to
+GitHub / Slack / Teams. A status page (`:8090`) lists recent runs. No cloud CI, no code leaving the
+box.
+
+```jsonc
+// /etc/nightshift/ci.json
+{ "listen": 8090, "secret": "$ENV:NS_CI_SECRET", "workdir": "/var/lib/nightshift-ci",
+  "repos": { "acme/api": {"image": "python:3.12-slim", "test": "pip install -r requirements.txt && pytest -q",
+                          "branches": ["main"], "deliver": ["ci-github", "ops-slack"]} } }
+```
+- Point a GitHub webhook at `http://<host>:8090/hook` (HMAC-SHA256 verified via the secret).
+- Or trigger manually: `curl -XPOST :8090/trigger -d '{"url":"<git>","repo":"acme/api","sha":"..."}'`.
+
+**Proven live:** a passing build (clone → test in a Python container → PASS) and a failing build,
+where the agent correctly root-caused a simulated `ImportError` ("the `widget` module is missing —
+check requirements.txt; `pip install …`"). Today NightShift *runs and triages* CI; a full
+merge-gate/branch-protection flow is a thin layer on top (post a GitHub commit status instead of an
+issue).
+
+## Agentic terminal (`nightshift-term`)
+
+A real terminal in the browser (`:8091`, xterm.js over a WebSocket-bridged PTY) whose shell **is the
+agent** — you land in an interactive `nsh` session and drive the box in natural language, with the
+same read/approve/deny gating and audit. Set `NIGHTSHIFT_TERM_CMD=/bin/bash` for a plain shell. It is
+as privileged as SSH — keep it behind your NSG / reverse-proxy auth.
+
 ## Why an engineering org wants this
 
 - **On-prem, no egress.** Source, logs, and prompts never leave the box — usable in regulated and
@@ -75,8 +104,10 @@ land in the repo your engineers already watch:
 
 ## Honest scope
 
-Container runtime and the DevOps command awareness are real and shipped. `nsdev` is a thin,
-practical wrapper over podman/docker. The background DevOps jobs run read-only and *report/recommend*;
-closed-loop actions (deploys, prunes, `kubectl apply`) are opt-in (`mode: auto`) and still
-deny-list-bounded. A full CI system (git-webhook → build → gate) is a natural next module, not yet
-included — today NightShift *triages and reports on* CI rather than *being* the CI.
+Container runtime, DevOps command awareness, container-native CI, and the agentic terminal are real
+and shipped (verified live on an Azure Cobalt 100 VM). `nsdev` is a thin wrapper over podman/docker.
+Background DevOps jobs run read-only and *report/recommend*; closed-loop actions (deploys, prunes,
+`kubectl apply`) are opt-in (`mode: auto`) and deny-list-bounded. `nightshift-ci` builds, tests, and
+agent-triages on push; a merge-gate/branch-protection flow (posting a commit status to block merges)
+is a thin next layer. Agent accuracy scales with model tier — the small default model is fine for
+plumbing demos; the flagship (or Qwen3-30B) is what you run in production.

@@ -32,6 +32,8 @@ Enterprises run large Arm CPU fleets (Azure Cobalt, AWS Graviton, Ampere) for ge
 | connectors | `email` (SMTP+IMAP), `teams`, `slack`, `github` (files issues), generic `webhook` |
 | containers | rootless **Podman** baked in + `nsdev` for ephemeral dev/test containers ([DEVOPS.md](DEVOPS.md)) |
 | DevOps agents | agents understand git / containers / k8s / builds / IaC; background jobs for container-health, image-disk, CI-failure triage |
+| `nightshift-ci` | on-prem, container-native CI on `:8090` — webhook → build/test in a clean container → **agent root-causes failures** → GitHub/Slack/Teams |
+| `nightshift-term` | **agentic terminal** in the browser on `:8091` — xterm.js over a PTY running the `nsh` agent shell |
 | `distro/` | reproducible builder for a bootable NightShift OS image with all of the above baked in |
 
 ## Quickstart
@@ -87,7 +89,11 @@ nsh "what changed in this repo since the last tag?"
 ```
 
 Background DevOps agents ship ready: `container-health-watch`, `image-disk-audit`,
-`deploy-endpoints-watch`, and `ci-failure-triage` (which can file a **GitHub issue**). Full details
+`deploy-endpoints-watch`, and `ci-failure-triage` (which can file a **GitHub issue**).
+
+It also ships **container-native CI** (`nightshift-ci`, `:8090`) — a git webhook triggers a
+build/test in a clean container and an agent root-causes any failure — and an **agentic terminal**
+(`nightshift-term`, `:8091`) — a real browser terminal whose shell is the `nsh` agent. Full details
 in [`DEVOPS.md`](DEVOPS.md). On-prem, no code or logs leave the box — usable where SaaS DevOps
 assistants can't go.
 

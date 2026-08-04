@@ -1,0 +1,16 @@
+[Unit]
+Description=NightShift CI (git webhook -> containerized build/test -> agent root-cause -> report)
+After=nightshift-llm.service network-online.target
+Wants=nightshift-llm.service
+
+[Service]
+Type=simple
+Environment=PYTHONUNBUFFERED=1
+Environment=NIGHTSHIFT_CI_CONF=/etc/nightshift/ci.json
+EnvironmentFile=-/etc/nightshift/secrets.env
+ExecStart=/usr/bin/python3 /usr/local/bin/nightshift-ci
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,17 @@
+[Unit]
+Description=NightShift agentic terminal (browser PTY running the nsh agent shell)
+After=nightshift-llm.service
+Wants=nightshift-llm.service
+
+[Service]
+Type=simple
+Environment=PYTHONUNBUFFERED=1
+# session command for the terminal; set to /bin/bash for a plain shell
+Environment=NIGHTSHIFT_TERM_CMD=nsh
+ExecStart=/usr/bin/python3 /usr/local/bin/nightshift-term
+Restart=on-failure
+RestartSec=5
+# a terminal is as privileged as shell access — keep it behind your NSG / reverse-proxy auth
+
+[Install]
+WantedBy=multi-user.target

@@ -72,6 +72,9 @@ install -D -m 0755 "$D/nightshift-web.py"          /usr/local/bin/nightshift-web
 install -D -m 0755 "$D/enterprise/nightshift-agentd.py" /usr/local/bin/nightshift-agentd
 install -D -m 0644 "$D/enterprise/connectors.py"   /usr/local/lib/nightshift/connectors.py
 install -D -m 0755 "$D/devops/nsdev"               /usr/local/bin/nsdev
+install -D -m 0755 "$D/ci/nightshift-ci.py"        /usr/local/bin/nightshift-ci
+install -D -m 0755 "$D/nightshift-term.py"         /usr/local/bin/nightshift-term
+[ -f /etc/nightshift/ci.json ] || install -m 0644 "$D/ci/ci.example.json" /etc/nightshift/ci.json
 # enterprise config (don't clobber existing)
 install -d -m 0755 /etc/nightshift
 [ -f /etc/nightshift/agents.json ]     || install -m 0644 "$D/enterprise/agents.example.json"     /etc/nightshift/agents.json
@@ -81,6 +84,8 @@ install -d -m 0755 /etc/nightshift
 sed -e "s#@SERVER@#$SERVER#g" -e "s#@MODEL@#$MODEL#g" -e "s#@THREADS@#$THREADS#g" -e "s#@PORT@#$PORT#g" \
     "$D/systemd/nightshift-llm.service" > /etc/systemd/system/nightshift-llm.service
 install -m 0644 "$D/systemd/nightshift-agentd.service" /etc/systemd/system/nightshift-agentd.service
+install -m 0644 "$D/systemd/nightshift-ci.service"     /etc/systemd/system/nightshift-ci.service
+install -m 0644 "$D/systemd/nightshift-term.service"   /etc/systemd/system/nightshift-term.service
 cat > /etc/systemd/system/nightshift-web.service <<EOF
 [Unit]
 Description=NightShift OS web console
@@ -94,7 +99,8 @@ Restart=on-failure
 WantedBy=multi-user.target
 EOF
 systemctl daemon-reload
-systemctl enable --now nightshift-llm.service nightshift-web.service nightshift-agentd.service
+systemctl enable --now nightshift-llm.service nightshift-web.service nightshift-agentd.service \
+                       nightshift-ci.service nightshift-term.service
 
 log "5/5  waiting for the model server to come up (first load streams weights from disk) ..."
 for _ in $(seq 1 120); do
@@ -108,6 +114,9 @@ cat <<EOF
   model server : http://127.0.0.1:$PORT   (systemd: nightshift-llm)
   ask it       : nsh "why is the root disk filling up?"
   web console  : http://<this-host>:8088  (systemd: nightshift-web)
+  terminal     : http://<this-host>:8091  (agentic browser terminal — put behind auth)
+  CI dashboard : http://<this-host>:8090  (webhook -> containerized build -> agent triage)
+  containers   : nsdev shell | nsdev test  (rootless podman)
   background   : nightshift-agentd --list  (systemd: nightshift-agentd)
   connectors   : edit /etc/nightshift/connectors.json + /etc/nightshift/secrets.env (email/Teams/Slack)
   audit logs   : ~/.nightshift/audit.log , /var/log/nightshift-agentd.audit
