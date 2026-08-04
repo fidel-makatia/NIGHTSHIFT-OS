@@ -1,0 +1,29 @@
+{
+  "console": {"type": "console"},
+
+  "ops-email": {
+    "type": "email",
+    "host": "smtp.office365.com",
+    "port": 587,
+    "user": "nightshift@acme.com",
+    "password": "$ENV:NS_SMTP_PASS",
+    "from": "nightshift@acme.com",
+    "to": ["sre-team@acme.com"],
+    "imap_host": "outlook.office365.com"
+  },
+
+  "ops-teams": {
+    "type": "teams",
+    "webhook": "$ENV:NS_TEAMS_WEBHOOK"
+  },
+
+  "ops-slack": {
+    "type": "slack",
+    "webhook": "$ENV:NS_SLACK_WEBHOOK"
+  },
+
+  "itsm": {
+    "type": "webhook",
+    "url": "$ENV:NS_ITSM_WEBHOOK"
+  }
+}

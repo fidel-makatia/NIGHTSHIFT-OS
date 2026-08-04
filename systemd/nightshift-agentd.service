@@ -1,0 +1,20 @@
+[Unit]
+Description=NightShift background agent runtime (scheduled autonomous ops jobs)
+After=nightshift-llm.service network-online.target
+Wants=nightshift-llm.service
+
+[Service]
+Type=simple
+Environment=PYTHONUNBUFFERED=1
+Environment=NIGHTSHIFT_CONF=/etc/nightshift
+# Secrets (SMTP/Teams/Slack) live here, not in the JSON — root-only, 0600:
+EnvironmentFile=-/etc/nightshift/secrets.env
+ExecStart=/usr/bin/python3 /usr/local/bin/nightshift-agentd
+Restart=on-failure
+RestartSec=10
+# least privilege for a daemon that can read the whole system but should not roam
+ProtectHome=read-only
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

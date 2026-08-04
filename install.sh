@@ -64,12 +64,35 @@ case "$MODEL_ARG" in
   *) MODEL="$MODEL_ARG"; [ -f "$MODEL" ] || { echo "model not found: $MODEL"; exit 1; } ;;
 esac
 
-log "4/5  systemd services + nsh agent"
-install -m 0755 "$(dirname "$0")/nsh.py" /usr/local/bin/nsh
+log "4/5  agents (CLI + web console + background runtime) and connectors"
+D="$(dirname "$0")"
+install -D -m 0755 "$D/nsh.py"                     /usr/local/bin/nsh
+install -D -m 0755 "$D/nightshift-web.py"          /usr/local/bin/nightshift-web
+install -D -m 0755 "$D/enterprise/nightshift-agentd.py" /usr/local/bin/nightshift-agentd
+install -D -m 0644 "$D/enterprise/connectors.py"   /usr/local/lib/nightshift/connectors.py
+# enterprise config (don't clobber existing)
+install -d -m 0755 /etc/nightshift
+[ -f /etc/nightshift/agents.json ]     || install -m 0644 "$D/enterprise/agents.example.json"     /etc/nightshift/agents.json
+[ -f /etc/nightshift/connectors.json ] || printf '{"console":{"type":"console"}}\n' > /etc/nightshift/connectors.json
+[ -f /etc/nightshift/secrets.env ]     || { : > /etc/nightshift/secrets.env; chmod 600 /etc/nightshift/secrets.env; }
+
 sed -e "s#@SERVER@#$SERVER#g" -e "s#@MODEL@#$MODEL#g" -e "s#@THREADS@#$THREADS#g" -e "s#@PORT@#$PORT#g" \
-    "$(dirname "$0")/systemd/nightshift-llm.service" > /etc/systemd/system/nightshift-llm.service
+    "$D/systemd/nightshift-llm.service" > /etc/systemd/system/nightshift-llm.service
+install -m 0644 "$D/systemd/nightshift-agentd.service" /etc/systemd/system/nightshift-agentd.service
+cat > /etc/systemd/system/nightshift-web.service <<EOF
+[Unit]
+Description=NightShift OS web console
+After=nightshift-llm.service
+Wants=nightshift-llm.service
+[Service]
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /usr/local/bin/nightshift-web
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target
+EOF
 systemctl daemon-reload
-systemctl enable --now nightshift-llm.service
+systemctl enable --now nightshift-llm.service nightshift-web.service nightshift-agentd.service
 
 log "5/5  waiting for the model server to come up (first load streams weights from disk) ..."
 for _ in $(seq 1 120); do
@@ -80,8 +103,10 @@ done
 cat <<EOF
 
 \033[1;32mNightShift OS is up.\033[0m  GPU-free · on-prem · Arm64.
-  model server : http://127.0.0.1:$PORT  (systemd: nightshift-llm)
-  agent        : nsh "why is the root disk filling up?"
-                 nsh                       # interactive
-  audit log    : ~/.nightshift/audit.log
+  model server : http://127.0.0.1:$PORT   (systemd: nightshift-llm)
+  ask it       : nsh "why is the root disk filling up?"
+  web console  : http://<this-host>:8088  (systemd: nightshift-web)
+  background   : nightshift-agentd --list  (systemd: nightshift-agentd)
+  connectors   : edit /etc/nightshift/connectors.json + /etc/nightshift/secrets.env (email/Teams/Slack)
+  audit logs   : ~/.nightshift/audit.log , /var/log/nightshift-agentd.audit
 EOF

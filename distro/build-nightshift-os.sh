@@ -25,6 +25,7 @@ MODEL_SRC="${MODEL_SRC:-/data/nsos-assets/Llama-3.2-3B-Instruct-Q4_0.gguf}"
 LLAMA_BIN_DIR="${LLAMA_BIN_DIR:-/data/llama-k3/build/bin}"
 NSH_SRC="${NSH_SRC:-$HERE/../nsh.py}"
 WEB_SRC="${WEB_SRC:-$HERE/../nightshift-web.py}"
+ENT="${ENT:-$HERE/../enterprise}"
 VERSION="0.1"
 
 say(){ printf "\033[1;36m[build]\033[0m %s\n" "$*"; }
@@ -44,6 +45,11 @@ cp -a "$LLAMA_BIN_DIR/"lib*.so* "$ROOT/opt/nightshift/lib/"
 install -m0644 "$MODEL_SRC" "$ROOT/opt/nightshift/models/llama.gguf"
 install -D -m0755 "$NSH_SRC" "$ROOT/usr/local/bin/nsh"
 install -D -m0755 "$WEB_SRC" "$ROOT/usr/local/bin/nightshift-web"
+install -D -m0755 "$ENT/nightshift-agentd.py" "$ROOT/usr/local/bin/nightshift-agentd"
+install -D -m0644 "$ENT/connectors.py" "$ROOT/usr/local/lib/nightshift/connectors.py"
+install -D -m0644 "$ENT/agents.example.json" "$ROOT/etc/nightshift/agents.json"
+printf '{"console":{"type":"console"}}\n' > "$ROOT/etc/nightshift/connectors.json"
+: > "$ROOT/etc/nightshift/secrets.env"; chmod 600 "$ROOT/etc/nightshift/secrets.env"
 echo "/opt/nightshift/lib" > "$ROOT/etc/ld.so.conf.d/nightshift.conf"
 
 say "3/6  OS identity + branding"
@@ -101,6 +107,25 @@ RestartSec=5
 WantedBy=multi-user.target
 EOF
 
+# background agent runtime — scheduled autonomous ops jobs -> email/Teams/Slack
+cat > "$ROOT/etc/systemd/system/nightshift-agentd.service" <<'EOF'
+[Unit]
+Description=NightShift background agent runtime (scheduled autonomous ops jobs)
+After=nightshift-llm.service
+Wants=nightshift-llm.service
+[Service]
+Environment=PYTHONUNBUFFERED=1
+Environment=NIGHTSHIFT_CONF=/etc/nightshift
+EnvironmentFile=-/etc/nightshift/secrets.env
+ExecStart=/usr/bin/python3 /usr/local/bin/nightshift-agentd
+Restart=on-failure
+RestartSec=10
+ProtectHome=read-only
+NoNewPrivileges=yes
+[Install]
+WantedBy=multi-user.target
+EOF
+
 # boot-time agent health check -> refreshes the MOTD with a live summary
 cat > "$ROOT/etc/systemd/system/nightshift-boot-health.service" <<'EOF'
 [Unit]
@@ -135,9 +160,9 @@ fi
 EOF
 
 say "5/6  enable services in the image"
-chroot "$ROOT" systemctl enable nightshift-llm.service nightshift-web.service nightshift-boot-health.service >/dev/null 2>&1 || {
+chroot "$ROOT" systemctl enable nightshift-llm.service nightshift-web.service nightshift-agentd.service nightshift-boot-health.service >/dev/null 2>&1 || {
   W="$ROOT/etc/systemd/system/multi-user.target.wants"; mkdir -p "$W"
-  for u in nightshift-llm nightshift-web nightshift-boot-health; do
+  for u in nightshift-llm nightshift-web nightshift-agentd nightshift-boot-health; do
     ln -sf "/etc/systemd/system/$u.service" "$W/$u.service"
   done
 }

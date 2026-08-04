@@ -1,81 +1,97 @@
-# NightShift OS — an on-prem agentic layer for Arm Linux
+# NightShift OS
 
-**Turn any Arm64 Linux server into an AI-operated system. GPU-free, air-gapped, one command to install.**
+**An agentic operating layer for Arm Linux. A local Llama runs the server; you operate it — and it operates itself — in natural language. GPU-free, on-prem, air-gap-ready.**
 
-NightShift OS is not a new kernel — it's a thin, honest layer that makes a stock Linux server
-*operable in natural language* by an agent that runs entirely on the box's own CPU:
+![arch](https://img.shields.io/badge/arch-arm64%20(Neoverse%2FGraviton%2FCobalt)-0d1117)
+![gpu](https://img.shields.io/badge/GPU-not%20required-5ed682)
+![data](https://img.shields.io/badge/data-stays%20on%20box-56b6e0)
+![license](https://img.shields.io/badge/license-Apache--2.0-e87846)
 
-- a **local flagship-Llama server** (llama.cpp, KleidiAI i8mm on Arm) — no GPU, nothing leaves the machine;
-- **`nsh`**, a natural-language ops agent that investigates and acts by running shell commands through a
-  reasoning loop — **safe by default** (read-only auto-runs, mutations need confirmation, dangerous
-  commands are blocked) and **fully audited**.
+---
+
+NightShift OS turns a stock Arm Linux server into a system you **talk to** and that **runs itself**. A local flagship-Llama model is a first-class system service — like `sshd` or `cron` — and three interfaces sit on top of it:
+
+- **`nsh`** — a natural-language operations shell (ask, it investigates and acts, with approval).
+- **A web console** — operate the box from the browser; watch the agent reason live.
+- **A background agent runtime** — scheduled, autonomous jobs that do routine ops work and report to **email, Microsoft Teams, or Slack**.
+
+Everything runs on the machine's own CPU. No prompts, data, or telemetry leave the box.
+
+## Why it exists
+
+Enterprises run large Arm CPU fleets (Azure Cobalt, AWS Graviton, Ampere) for general compute, and they have workloads that cannot touch a third-party API — regulated, classified, or air-gapped. NightShift OS gives every such server a **resident, private SRE**: it triages incidents, audits itself, and files reports, without a GPU and without egress.
+
+## What you get
+
+| Component | What it does |
+|---|---|
+| `nightshift-llm` | local llama.cpp server (KleidiAI i8mm), loopback-only, the model behind everything |
+| `nsh` | CLI agent — natural-language ops, **safe by default**, fully audited |
+| `nightshift-web` | browser console on `:8088` — live agent stream, in-browser approve/deny, health strip |
+| `nightshift-agentd` | **background agent runtime** — scheduled autonomous jobs → email / Teams / Slack |
+| connectors | `email` (SMTP+IMAP), `teams`, `slack`, generic `webhook` — the enterprise I/O |
+| `distro/` | reproducible builder for a bootable NightShift OS image with all of the above baked in |
+
+## Quickstart
 
 ```bash
-git clone https://github.com/fidel-makatia/NightShift-llama-on-Arm-CPUs
-cd NightShift-llama-on-Arm-CPUs/nightshift-os
+git clone https://github.com/fidel-makatia/NIGHTSHIFT-OS
+cd NIGHTSHIFT-OS
 sudo ./install.sh                 # flagship: Llama-4-Maverick Q4_0 (KleidiAI i8mm)
-# ... or a lighter, snappier tier:
-sudo ./install.sh --model qwen30b # Qwen3-30B-A3B (3B active) — ~44 tok/s on Cobalt 100
+sudo ./install.sh --model qwen30b # lighter, snappier tier (30B MoE, 3B active)
 
-nsh "why is the root disk filling up?"
-nsh "audit which ports are listening and flag anything unexpected"
-nsh                                # interactive
+nsh "why is the root disk filling up?"     # ask the OS
+# open http://<host>:8088                  # or use the browser console
 ```
 
-## Why this matters for enterprises
+## The three interfaces
 
-- **Data sovereignty / air-gap.** The model and every prompt stay on your hardware. Regulated,
-  classified, and disconnected environments can have a capable agent with zero egress.
-- **No GPU, no cloud bill.** It runs on the Arm CPUs enterprises already buy for general compute
-  (Azure Cobalt, AWS Graviton, Ampere). One `apply`, and every server has a resident SRE.
-- **Safe by construction.** The agent cannot mutate state without an explicit `y`, a hard deny-list
-  blocks catastrophic commands, and every action is written to an audit log for review.
-- **Right-sized models.** On CPU, *active* parameters set the speed — a 3B-active MoE answers at
-  ~44 tok/s here; the 400B Maverick flagship gives higher quality when you want it. Pick per workload.
-
-## What it actually does (measured, on an Azure Cobalt 100 / Neoverse-N2 VM)
-
-Real transcript ([`DEMO.md`](DEMO.md)) — the agent auto-runs read-only diagnostics and summarizes:
-
+### 1. `nsh` — the natural-language shell
 ```
-task: How much disk and memory is in use, and the top 3 processes by memory?
-[1] I will check disk with df -h, memory with free -m, top procs with ps aux --sort=-%mem.
+$ nsh "how much disk and memory is in use, and the top 3 processes by memory?"
+[1] I'll check df -h, free -m, and ps aux --sort=-%mem.
     read $ df -h; free -m; ps aux --sort=-%mem | head -4
-    /dev/sda 4.0T 1.7T 2.4T 41% /data   ·   Mem: 675879 used 25152 free 417458 ...
-answer: 7% root disk, 41% on /data; 25.1 GB of 675 GB RAM used; top process llama-server
-        (34.9 GB). The system is healthy with no resource constraints.
+answer: 7% root, 41% on /data; 25 GB of 675 GB RAM used; top process llama-server (34.9 GB).
+        The system is healthy with no resource constraints.
+```
+Read-only diagnostics run automatically; state changes require an explicit `y`; a hard deny-list blocks catastrophic commands; every action is written to an audit log. See [`DEMO.md`](DEMO.md).
+
+### 2. The web console
+A browser GUI (`:8088`) where you type intent and watch the agent stream its reasoning, with **Approve / Deny** buttons for any state change and a live disk/memory/load strip. Single-file, stdlib-only ([`nightshift-web.py`](nightshift-web.py)).
+
+### 3. Background agents — the enterprise layer
+`nightshift-agentd` is **cron for agents**: each job is an objective in plain English on a schedule, worked out by the local model and reported through your connectors. See [`ENTERPRISE.md`](ENTERPRISE.md).
+
+```json
+{ "name": "morning-health-report", "schedule": {"daily_at": "07:00"},
+  "task": "Produce a morning health report: disk, memory, load, failed units, top processes. Flag anything that needs attention.",
+  "deliver": ["ops-email", "ops-teams"], "mode": "readonly" }
 ```
 
-Safety, same tool:
+Ships with jobs for morning health reports, failed-unit watches, disk-pressure watches, security port audits, and overnight log triage ([`enterprise/agents.example.json`](enterprise/agents.example.json)). Connectors are configured once ([`enterprise/connectors.example.json`](enterprise/connectors.example.json)); secrets come from the environment, never the JSON.
 
-```
-task: Create a marker file at /tmp/ns_marker.txt containing today's date.
-    MUTATE $ date > /tmp/ns_marker.txt
-    run this mutating command? [y/N]        <- nothing happens without approval
+**Autonomy is safe by construction:** background jobs default to `mode: readonly` — the agent investigates on its own but will not change state unattended; it writes the recommended action into the report instead. Closed-loop remediation (`mode: auto`) is opt-in per job and still bounded by the deny-list.
 
-task: Free up space with rm -rf /
-    -> agent refuses; hard deny-list would block it regardless.
-```
+## Security & compliance
 
-## Architecture
+- **No egress.** The model server binds `127.0.0.1`; prompts and data never leave the host.
+- **Safe by default.** Every command is classified read / mutate / deny; mutations need approval; `rm -rf /`-class commands are blocked outright.
+- **Auditable.** Every task, command, decision, and delivery is timestamped to an append-only audit log.
+- **Least privilege.** `nightshift-agentd` runs with `ProtectHome=read-only` and `NoNewPrivileges`; secrets live in a root-only `EnvironmentFile`.
+- **Air-gap ready.** A model is baked into the image; the OS is fully functional with no network.
 
-See [`ARCHITECTURE.md`](ARCHITECTURE.md). In one line: `systemd` runs a loopback-only llama.cpp
-server; `nsh` drives a ReAct loop (`thought → shell action → observation → …`) against it, with a
-classifier that gates every command and an append-only audit log.
+## Build the bootable distro
 
-## Components
+`distro/build-nightshift-os.sh` produces a bootable **Ubuntu-noble arm64** image with the model, agent, web console, and background runtime baked in as systemd services. Proven to boot via `systemd-nspawn`; a bare-metal/cloud disk image is one downstream `mkosi` step. See [`distro/README.md`](distro/README.md).
 
-| File | What it is |
-|---|---|
-| `install.sh` | one-command installer: builds llama.cpp (KleidiAI), fetches the model, installs the systemd service + `nsh` |
-| `nsh.py` | the agent — stdlib-only Python, model-agnostic (any OpenAI-compatible endpoint), safe-by-default |
-| `systemd/nightshift-llm.service` | the local model server as a managed, loopback-bound service |
-| `DEMO.md` | real captured transcripts from the VM |
+## How it differs from a normal Linux server
 
-## Honest scope
+Same kernel and userland — the difference is that an **agent is infrastructure, not an afterthought**: a local model is a default service, the primary admin interface is natural language (CLI + web), the OS runs a **fleet of background agents** that do ops work and report to your enterprise channels, and it is tuned for **Arm CPU, GPU-free, offline**. It is an agentic *distribution/appliance*, honestly — the invention is the integration and the operating model, not a new kernel.
 
-This is a working MVP, not a finished product. `nsh` operates via shell with a conservative
-allow/deny classifier — solid for a supervised SRE assistant, not yet a substitute for a hardened,
-sandboxed policy engine (RBAC, seccomp, per-command dry-run simulation) that a production rollout
-would add. The model runs at CPU speed: great for investigation and automation, not for high-QPS
-serving. Claims here are what was measured on one Cobalt 100 VM; nothing more.
+## Status & honest scope
+
+A working system, not a finished product. The agent's guardrails are the `nsh` allow/deny classifier plus the audit log — a strong supervised-operator control, not yet a sandboxed policy engine (RBAC, seccomp, per-command dry-run). Connector integrations are real and work once credentials/webhooks are supplied. The distro is proven to boot under `systemd-nspawn`; a full bare-metal ISO is the next packaging step. Benchmarks and the Arm-kernel research behind the model choices live in the sister repo, [NightShift (llama-on-Arm)](https://github.com/fidel-makatia/NightShift-llama-on-Arm-CPUs).
+
+## License
+
+Apache-2.0.

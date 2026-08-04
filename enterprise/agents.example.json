@@ -1,0 +1,39 @@
+{
+  "jobs": [
+    {
+      "name": "morning-health-report",
+      "schedule": {"daily_at": "07:00"},
+      "task": "Produce a concise morning health report for this server: disk usage per mount, memory and swap, load average, any systemd units in a failed state, and the top 3 processes by memory. Flag anything that needs attention.",
+      "deliver": ["ops-email", "ops-teams"],
+      "mode": "readonly"
+    },
+    {
+      "name": "failed-units-watch",
+      "schedule": {"every_seconds": 300},
+      "task": "List any systemd units currently in the failed state. If there are none, reply exactly 'OK: no failed units'. If there are failures, name each unit and summarize the most relevant lines from its recent journal.",
+      "deliver": ["ops-teams"],
+      "mode": "readonly"
+    },
+    {
+      "name": "disk-pressure-watch",
+      "schedule": {"every_seconds": 600},
+      "task": "Check every filesystem's usage. If any mount is above 85% used, identify the largest directories under it and recommend what to clean up. If all mounts are below 85%, reply exactly 'OK: disk healthy'.",
+      "deliver": ["ops-teams"],
+      "mode": "readonly"
+    },
+    {
+      "name": "security-port-audit",
+      "schedule": {"daily_at": "06:00"},
+      "task": "Audit which TCP ports are listening and which processes own them. Flag anything listening on a non-loopback address that is not a well-known, expected service (ssh, the NightShift model server on loopback). Summarize as a short risk note.",
+      "deliver": ["ops-email"],
+      "mode": "readonly"
+    },
+    {
+      "name": "overnight-log-triage",
+      "schedule": {"daily_at": "05:00"},
+      "task": "Review the last 8 hours of the system journal for errors and warnings. Group them by service, count them, and write a short triage summary highlighting anything that recurs or looks serious.",
+      "deliver": ["ops-email"],
+      "mode": "readonly"
+    }
+  ]
+}
