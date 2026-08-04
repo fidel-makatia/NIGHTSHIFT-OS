@@ -135,8 +135,28 @@ class WebhookConnector(Connector):
         return True
 
 
+class GitHubConnector(Connector):
+    """File the agent's report as a GitHub issue — for DevOps/SWE teams that live in GitHub."""
+    def __init__(self, cfg):
+        self.repo = _resolve(cfg["repo"])          # "owner/name"
+        self.token = _resolve(cfg["token"])
+        self.labels = cfg.get("labels", ["nightshift"])
+        self.api = _resolve(cfg.get("api", "https://api.github.com"))
+
+    def notify(self, title, body):
+        payload = {"title": f"[NightShift] {title}", "body": body, "labels": self.labels}
+        req = urllib.request.Request(f"{self.api}/repos/{self.repo}/issues",
+                                     data=json.dumps(payload).encode(),
+                                     headers={"Authorization": f"Bearer {self.token}",
+                                              "Accept": "application/vnd.github+json",
+                                              "Content-Type": "application/json",
+                                              "User-Agent": "nightshift-os"})
+        urllib.request.urlopen(req, timeout=30).read()
+        return True
+
+
 _TYPES = {"console": ConsoleConnector, "email": EmailConnector, "teams": TeamsConnector,
-          "slack": SlackConnector, "webhook": WebhookConnector}
+          "slack": SlackConnector, "webhook": WebhookConnector, "github": GitHubConnector}
 
 
 def load_connectors(path):

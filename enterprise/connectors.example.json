@@ -25,5 +25,12 @@
   "itsm": {
     "type": "webhook",
     "url": "$ENV:NS_ITSM_WEBHOOK"
+  },
+
+  "ci-github": {
+    "type": "github",
+    "repo": "acme/platform",
+    "token": "$ENV:NS_GITHUB_TOKEN",
+    "labels": ["nightshift", "ops"]
   }
 }

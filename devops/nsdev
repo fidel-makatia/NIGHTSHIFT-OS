@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# nsdev — ephemeral, reproducible dev/test containers on NightShift OS.
+# Rootless by default (podman); falls back to docker. Your working directory is mounted at /work.
+set -euo pipefail
+
+RT="$(command -v podman || command -v docker || true)"
+[ -n "$RT" ] || { echo "nsdev: no container runtime found — install podman"; exit 1; }
+
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  shell)
+    img="${1:-docker.io/library/ubuntu:24.04}"
+    exec "$RT" run --rm -it -v "$PWD":/work -w /work "$img" bash ;;
+  run)
+    img="${1:?usage: nsdev run IMAGE CMD...}"; shift
+    exec "$RT" run --rm -v "$PWD":/work -w /work "$img" "$@" ;;
+  test)
+    # spin a clean container, install deps if present, run the test suite
+    img="${1:-docker.io/library/python:3.12-slim}"
+    exec "$RT" run --rm -v "$PWD":/work -w /work "$img" bash -lc '
+      set -e
+      [ -f requirements.txt ] && pip install -q -r requirements.txt || true
+      [ -f package.json ] && npm ci --silent || true
+      if [ -f pytest.ini ] || ls tests/ >/dev/null 2>&1; then pytest -q; \
+      elif [ -f package.json ]; then npm test --silent; \
+      elif [ -f Makefile ]; then make test; \
+      else echo "nsdev: no recognized test setup"; exit 2; fi' ;;
+  build)
+    exec "$RT" build -t "${1:-nsdev-local}" "${2:-.}" ;;
+  ps)     exec "$RT" ps -a ;;
+  images) exec "$RT" images ;;
+  clean)  "$RT" container prune -f; "$RT" image prune -f; echo "pruned." ;;
+  *)
+    cat <<EOF
+nsdev — ephemeral dev/test containers (runtime: $RT)
+
+  nsdev shell [IMAGE]        rootless shell, CWD mounted at /work
+  nsdev run IMAGE CMD...      run a command in a clean container
+  nsdev test [IMAGE]         install deps + run the test suite in a clean container
+  nsdev build [TAG] [DIR]     build an image from a Dockerfile/Containerfile
+  nsdev ps | images | clean   container housekeeping
+
+Tip: let the agent drive it —  nsh "run the test suite in a clean python container and summarize failures"
+EOF
+    ;;
+esac

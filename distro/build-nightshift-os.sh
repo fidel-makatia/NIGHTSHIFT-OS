@@ -34,7 +34,7 @@ say(){ printf "\033[1;36m[build]\033[0m %s\n" "$*"; }
 say "1/6  base arm64 rootfs (debootstrap $SUITE)"
 if [ ! -e "$ROOT/etc/os-release" ]; then
   debootstrap --arch=arm64 --variant=minbase --components="$COMPONENTS" \
-    --include=systemd,systemd-sysv,dbus,python3,libgomp1,ca-certificates,curl,less,procps,iproute2,nano \
+    --include=systemd,systemd-sysv,dbus,python3,libgomp1,ca-certificates,curl,less,procps,iproute2,nano,git,podman,uidmap,fuse-overlayfs \
     "$SUITE" "$ROOT" "$MIRROR"
 fi
 
@@ -47,6 +47,7 @@ install -D -m0755 "$NSH_SRC" "$ROOT/usr/local/bin/nsh"
 install -D -m0755 "$WEB_SRC" "$ROOT/usr/local/bin/nightshift-web"
 install -D -m0755 "$ENT/nightshift-agentd.py" "$ROOT/usr/local/bin/nightshift-agentd"
 install -D -m0644 "$ENT/connectors.py" "$ROOT/usr/local/lib/nightshift/connectors.py"
+install -D -m0755 "$HERE/../devops/nsdev" "$ROOT/usr/local/bin/nsdev"
 install -D -m0644 "$ENT/agents.example.json" "$ROOT/etc/nightshift/agents.json"
 printf '{"console":{"type":"console"}}\n' > "$ROOT/etc/nightshift/connectors.json"
 : > "$ROOT/etc/nightshift/secrets.env"; chmod 600 "$ROOT/etc/nightshift/secrets.env"

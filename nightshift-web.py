@@ -33,7 +33,13 @@ READ_ONLY = {"ls", "cat", "head", "tail", "wc", "stat", "file", "find", "grep", 
     "systemd-analyze", "tree", "cat"}
 SAFE_SUB = {"systemctl": {"status", "list-units", "list-unit-files", "is-active", "is-enabled",
     "show", "cat", "list-timers"}, "apt": {"list", "show", "policy", "search"},
-    "docker": {"ps", "images", "logs", "inspect"}, "git": {"status", "log", "diff", "show"}}
+    "docker": {"ps", "images", "logs", "inspect", "stats", "version", "info", "top", "history"},
+    "podman": {"ps", "images", "logs", "inspect", "stats", "version", "info", "top", "history"},
+    "git": {"status", "log", "diff", "show", "branch", "remote", "ls-files", "describe", "rev-parse", "blame", "shortlog", "config", "grep"},
+    "kubectl": {"get", "describe", "logs", "top", "version", "explain", "api-resources"},
+    "helm": {"list", "status", "get", "history"}, "terraform": {"plan", "show", "validate", "output", "state"},
+    "npm": {"list", "ls", "outdated", "audit", "view"}, "pip": {"list", "show", "freeze"}, "pip3": {"list", "show", "freeze"},
+    "cargo": {"tree"}, "go": {"version", "list", "env"}, "make": {"-n", "--dry-run"}}
 DENY = [r"\brm\s+-rf\s+/(?!\w)", r"\bmkfs", r"\bdd\b.*\bof=/dev/", r":\(\)\s*\{", r"\bshutdown\b",
         r"\breboot\b", r">\s*/dev/sd", r"\bchmod\s+-R\s+777\s+/"]
 

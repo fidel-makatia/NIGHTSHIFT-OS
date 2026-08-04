@@ -45,12 +45,22 @@ READ_ONLY = {
     "realpath", "basename", "dirname", "echo", "true", "pwd", "cmp", "diff", "md5sum",
     "sha256sum", "column", "numfmt", "systemd-analyze", "tree",
 }
-# systemctl/apt subcommands that only read
+# subcommands that only read state — incl. DevOps tooling (git, containers, k8s, builds, IaC)
 SAFE_SUBCMD = {"systemctl": {"status", "list-units", "list-unit-files", "is-active",
                              "is-enabled", "show", "cat", "list-timers", "list-dependencies"},
-               "apt": {"list", "show", "policy", "search"},
-               "apt-get": {"-s"}, "docker": {"ps", "images", "logs", "inspect", "stats"},
-               "git": {"status", "log", "diff", "show", "branch", "remote"}}
+               "apt": {"list", "show", "policy", "search"}, "apt-get": {"-s"},
+               "docker": {"ps", "images", "logs", "inspect", "stats", "version", "info", "top", "port", "diff", "history"},
+               "podman": {"ps", "images", "logs", "inspect", "stats", "version", "info", "top", "port", "healthcheck", "history"},
+               "git": {"status", "log", "diff", "show", "branch", "remote", "ls-files", "describe",
+                       "rev-parse", "tag", "blame", "shortlog", "config", "cat-file", "grep"},
+               "kubectl": {"get", "describe", "logs", "top", "version", "explain", "api-resources", "config"},
+               "helm": {"list", "status", "get", "history", "version", "show"},
+               "terraform": {"plan", "show", "validate", "version", "output", "state", "providers"},
+               "npm": {"list", "ls", "outdated", "audit", "view", "ping"}, "pnpm": {"list", "outdated", "audit"},
+               "yarn": {"list", "why"}, "pip": {"list", "show", "freeze"}, "pip3": {"list", "show", "freeze"},
+               "cargo": {"tree", "search"}, "go": {"version", "list", "env", "vet"},
+               "mvn": {"dependency:tree", "-v"}, "gradle": {"dependencies", "tasks", "-v"},
+               "make": {"-n", "--dry-run"}}
 # never run, no matter what
 DENY = [r"\brm\s+-rf\s+/(?!\w)", r"\bmkfs", r"\bdd\b.*\bof=/dev/", r":\(\)\s*\{", r"\bshutdown\b",
         r"\breboot\b", r">\s*/dev/sda", r"\bchmod\s+-R\s+777\s+/", r"\bchown\s+-R\b.*\s/\s"]

@@ -30,7 +30,8 @@ log(){ printf "\033[1;36m[nightshift]\033[0m %s\n" "$*"; }
 
 log "1/5  dependencies"
 if command -v apt-get >/dev/null; then
-  apt-get update -qq && apt-get install -y -qq build-essential cmake curl git python3 libcurl4-openssl-dev >/dev/null
+  apt-get update -qq && apt-get install -y -qq build-essential cmake curl git python3 \
+    libcurl4-openssl-dev podman uidmap fuse-overlayfs >/dev/null
 fi
 
 log "2/5  build llama.cpp (KleidiAI i8mm for Arm Q4_0)"
@@ -70,6 +71,7 @@ install -D -m 0755 "$D/nsh.py"                     /usr/local/bin/nsh
 install -D -m 0755 "$D/nightshift-web.py"          /usr/local/bin/nightshift-web
 install -D -m 0755 "$D/enterprise/nightshift-agentd.py" /usr/local/bin/nightshift-agentd
 install -D -m 0644 "$D/enterprise/connectors.py"   /usr/local/lib/nightshift/connectors.py
+install -D -m 0755 "$D/devops/nsdev"               /usr/local/bin/nsdev
 # enterprise config (don't clobber existing)
 install -d -m 0755 /etc/nightshift
 [ -f /etc/nightshift/agents.json ]     || install -m 0644 "$D/enterprise/agents.example.json"     /etc/nightshift/agents.json

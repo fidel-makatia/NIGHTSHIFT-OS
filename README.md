@@ -29,7 +29,9 @@ Enterprises run large Arm CPU fleets (Azure Cobalt, AWS Graviton, Ampere) for ge
 | `nsh` | CLI agent — natural-language ops, **safe by default**, fully audited |
 | `nightshift-web` | browser console on `:8088` — live agent stream, in-browser approve/deny, health strip |
 | `nightshift-agentd` | **background agent runtime** — scheduled autonomous jobs → email / Teams / Slack |
-| connectors | `email` (SMTP+IMAP), `teams`, `slack`, generic `webhook` — the enterprise I/O |
+| connectors | `email` (SMTP+IMAP), `teams`, `slack`, `github` (files issues), generic `webhook` |
+| containers | rootless **Podman** baked in + `nsdev` for ephemeral dev/test containers ([DEVOPS.md](DEVOPS.md)) |
+| DevOps agents | agents understand git / containers / k8s / builds / IaC; background jobs for container-health, image-disk, CI-failure triage |
 | `distro/` | reproducible builder for a bootable NightShift OS image with all of the above baked in |
 
 ## Quickstart
@@ -71,6 +73,23 @@ A browser GUI (`:8088`) where you type intent and watch the agent stream its rea
 Ships with jobs for morning health reports, failed-unit watches, disk-pressure watches, security port audits, and overnight log triage ([`enterprise/agents.example.json`](enterprise/agents.example.json)). Connectors are configured once ([`enterprise/connectors.example.json`](enterprise/connectors.example.json)); secrets come from the environment, never the JSON.
 
 **Autonomy is safe by construction:** background jobs default to `mode: readonly` — the agent investigates on its own but will not change state unattended; it writes the recommended action into the report instead. Closed-loop remediation (`mode: auto`) is opt-in per job and still bounded by the deny-list.
+
+## DevOps OS (for software-engineering teams)
+
+NightShift OS is container-capable out of the box (rootless **Podman**) with **DevOps-aware agents**.
+Read-only inspection of git, containers, Kubernetes, builds, and IaC runs automatically; deploys and
+other state changes stay gated.
+
+```bash
+nsdev test                                   # run the suite in a clean container
+nsh "which containers are unhealthy and why?"
+nsh "what changed in this repo since the last tag?"
+```
+
+Background DevOps agents ship ready: `container-health-watch`, `image-disk-audit`,
+`deploy-endpoints-watch`, and `ci-failure-triage` (which can file a **GitHub issue**). Full details
+in [`DEVOPS.md`](DEVOPS.md). On-prem, no code or logs leave the box — usable where SaaS DevOps
+assistants can't go.
 
 ## Security & compliance
 

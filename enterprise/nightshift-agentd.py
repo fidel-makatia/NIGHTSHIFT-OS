@@ -45,7 +45,13 @@ READ_ONLY = {"ls", "cat", "head", "tail", "wc", "stat", "find", "grep", "awk", "
     "date", "env", "lscpu", "lsblk", "lsof", "ip", "ss", "journalctl", "dmesg", "vmstat", "nproc",
     "getent", "sysctl", "echo", "systemd-analyze", "hostnamectl"}
 SAFE_SUB = {"systemctl": {"status", "list-units", "is-active", "is-enabled", "show", "list-timers"},
-            "apt": {"list", "policy"}, "docker": {"ps", "images", "logs"}}
+            "apt": {"list", "policy"},
+            "docker": {"ps", "images", "logs", "inspect", "stats", "top", "history"},
+            "podman": {"ps", "images", "logs", "inspect", "stats", "top", "history"},
+            "git": {"status", "log", "diff", "show", "branch", "remote", "ls-files", "describe", "rev-parse", "shortlog"},
+            "kubectl": {"get", "describe", "logs", "top", "version"}, "helm": {"list", "status", "get"},
+            "terraform": {"plan", "show", "validate", "output", "state"},
+            "npm": {"list", "ls", "outdated", "audit"}, "pip": {"list", "show", "freeze"}, "pip3": {"list", "show", "freeze"}}
 
 
 def classify(cmd):

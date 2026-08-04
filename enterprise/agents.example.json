@@ -34,6 +34,35 @@
       "task": "Review the last 8 hours of the system journal for errors and warnings. Group them by service, count them, and write a short triage summary highlighting anything that recurs or looks serious.",
       "deliver": ["ops-email"],
       "mode": "readonly"
+    },
+
+    {
+      "name": "container-health-watch",
+      "schedule": {"every_seconds": 300},
+      "task": "Inspect running containers with `podman ps -a` (fall back to `docker ps -a`). Flag any container that is exited with a non-zero code, restarting in a loop, or marked unhealthy. For each problem container, summarize the tail of its logs. If everything is healthy, reply exactly 'OK: containers healthy'.",
+      "deliver": ["ops-teams"],
+      "mode": "readonly"
+    },
+    {
+      "name": "image-disk-audit",
+      "schedule": {"daily_at": "06:30"},
+      "task": "Report container image and volume disk usage (`podman system df` or `docker system df`) and list dangling images. If reclaimable space is significant, recommend the exact prune command (do not run it).",
+      "deliver": ["ops-email"],
+      "mode": "readonly"
+    },
+    {
+      "name": "deploy-endpoints-watch",
+      "schedule": {"every_seconds": 300},
+      "task": "For each service this host is expected to expose (check listening ports with `ss -ltnp`), verify the local HTTP health endpoint responds. Report any endpoint that is down or slow. If all are healthy, reply 'OK: endpoints healthy'.",
+      "deliver": ["ops-teams"],
+      "mode": "readonly"
+    },
+    {
+      "name": "ci-failure-triage",
+      "schedule": {"every_seconds": 900},
+      "task": "Look for recent build/test failures: scan the most recent CI log directory (/var/log/ci or /srv/ci if present) and any failed systemd build units. Summarize the root cause of each failure in one or two lines. If none, reply 'OK: no build failures'.",
+      "deliver": ["ops-slack", "ci-github"],
+      "mode": "readonly"
     }
   ]
 }
