@@ -1,0 +1,6 @@
+{
+  "sandbox": true,
+  "read_only_home": true,
+  "allow_network": false,
+  "write_paths": ["/tmp/nightshift", "/var/lib/nightshift", "/srv/nightshift"]
+}

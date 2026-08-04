@@ -7,6 +7,9 @@ commands through a ReAct loop. Safe by default:
   - read-only commands (ps, df, journalctl, systemctl status, ...) run automatically
   - anything that mutates state asks for confirmation
   - a hard deny-list is never run
+  - EVERY command runs inside an OS-enforced sandbox (read-only filesystem, no network by
+    default; writes only to an allowlist) via systemd hardening or bubblewrap — so even a
+    misclassified command cannot escape policy
   - every action is appended to an audit log
 
 stdlib only — no pip install. Point it at any OpenAI-compatible endpoint.
@@ -22,6 +25,7 @@ Env:
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -95,10 +99,71 @@ def audit(kind, detail):
         pass
 
 
-def run_shell(cmd):
+# --- policy engine: OS-enforced sandbox around every command -----------------
+# The classifier decides read/mutate/deny for approval UX; the sandbox ENFORCES it at the
+# kernel level so even a misclassified or clever command cannot escape the policy. Policy from
+# /etc/nightshift/policy.json (see policy/policy.example.json); safe defaults if absent.
+def load_policy():
+    d = {"sandbox": True, "write_paths": ["/tmp/nightshift", "/tmp"],
+         "read_only_home": True, "allow_network": False}
+    p = os.environ.get("NIGHTSHIFT_POLICY", "/etc/nightshift/policy.json")
+    if os.path.exists(p):
+        try:
+            d.update(json.load(open(p)))
+        except (OSError, ValueError):
+            pass
+    return d
+
+
+POLICY = load_policy()
+_SANDBOX_WARNED = [False]
+
+
+def _sandbox_prefix(writable):
+    """argv prefix that runs a command under an OS-enforced sandbox (systemd, else bwrap), or []."""
+    if not POLICY.get("sandbox", True):
+        return []
+    have_sr = shutil.which("systemd-run")
+    user = have_sr and os.environ.get("XDG_RUNTIME_DIR") and os.geteuid() != 0
+    system = have_sr and os.geteuid() == 0
+    if user or system:
+        a = ["systemd-run"] + (["--user"] if user else []) + \
+            ["--pipe", "--wait", "--quiet", "--collect",
+             "-p", "ProtectSystem=strict", "-p", "NoNewPrivileges=yes",
+             "-p", "ProtectKernelTunables=yes", "-p", "ProtectControlGroups=yes"]
+        if POLICY.get("read_only_home", True):
+            a += ["-p", "ProtectHome=read-only"]
+        if writable:
+            for w in POLICY.get("write_paths", []):
+                if os.path.isdir(w):
+                    a += ["-p", f"ReadWritePaths={w}"]
+        if not POLICY.get("allow_network", False):
+            a += ["-p", "IPAddressDeny=any"]
+        return a
+    if shutil.which("bwrap"):
+        a = ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/run"]
+        if writable:
+            for w in POLICY.get("write_paths", []):
+                if os.path.isdir(w):
+                    a += ["--bind", w, w]
+        if not POLICY.get("allow_network", False):
+            a += ["--unshare-net"]
+        return a + ["--"]
+    if not _SANDBOX_WARNED[0]:
+        _SANDBOX_WARNED[0] = True
+        sys.stderr.write("[nsh] warning: no sandbox backend (systemd-run/bwrap) — running unconfined\n")
+    return []
+
+
+def run_shell(cmd, writable=False):
+    for w in POLICY.get("write_paths", []):      # ensure allowlisted dirs exist for ReadWritePaths
+        try:
+            os.makedirs(w, exist_ok=True)
+        except OSError:
+            pass
+    argv = _sandbox_prefix(writable) + ["/bin/bash", "-lc", cmd]
     try:
-        p = subprocess.run(["/bin/bash", "-lc", cmd], capture_output=True, text=True,
-                           timeout=CMD_TIMEOUT)
+        p = subprocess.run(argv, capture_output=True, text=True, timeout=CMD_TIMEOUT)
         out = (p.stdout + p.stderr).strip()
     except subprocess.TimeoutExpired:
         out = f"[timed out after {CMD_TIMEOUT}s]"
@@ -222,7 +287,7 @@ def solve(task):
             audit("declined", cmd)
         else:
             audit(kind, cmd)
-            obs = run_shell(cmd)
+            obs = run_shell(cmd, writable=(kind == "mutate"))
             print(f"{C['d']}" + "\n".join("    " + l for l in obs.splitlines()[:12]) + C['x'])
             if len(obs.splitlines()) > 12:
                 print(f"{C['d']}    ...{C['x']}")

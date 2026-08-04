@@ -77,6 +77,7 @@ install -D -m 0755 "$D/nightshift-term.py"         /usr/local/bin/nightshift-ter
 [ -f /etc/nightshift/ci.json ] || install -m 0644 "$D/ci/ci.example.json" /etc/nightshift/ci.json
 # enterprise config (don't clobber existing)
 install -d -m 0755 /etc/nightshift
+[ -f /etc/nightshift/policy.json ]     || install -m 0644 "$D/policy/policy.example.json"          /etc/nightshift/policy.json
 [ -f /etc/nightshift/agents.json ]     || install -m 0644 "$D/enterprise/agents.example.json"     /etc/nightshift/agents.json
 [ -f /etc/nightshift/connectors.json ] || printf '{"console":{"type":"console"}}\n' > /etc/nightshift/connectors.json
 [ -f /etc/nightshift/secrets.env ]     || { : > /etc/nightshift/secrets.env; chmod 600 /etc/nightshift/secrets.env; }

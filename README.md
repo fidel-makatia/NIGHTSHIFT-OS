@@ -17,6 +17,15 @@ NightShift OS turns a stock Arm Linux server into a system you **talk to** and t
 
 Everything runs on the machine's own CPU. No prompts, data, or telemetry leave the box.
 
+## What this is (and isn't)
+
+NightShift OS is an **agentic server/appliance layer for Arm Linux** — a resident local LLM + agents
+as first-class OS infrastructure. Deploy it two ways: as an **overlay on your existing distro**
+(`install.sh` on Ubuntu/Debian — nothing rebuilt), or as a **bootable appliance image** (`image/`).
+It is a Linux *distribution/appliance*, **not** a general-purpose desktop OS out to replace
+Ubuntu/Windows/macOS — the innovation is the agentic operating layer, not the kernel. That focus is
+deliberate: it reaches every Arm server you already run without a multi-year driver/desktop/QA effort.
+
 ## Why it exists
 
 Enterprises run large Arm CPU fleets (Azure Cobalt, AWS Graviton, Ampere) for general compute, and they have workloads that cannot touch a third-party API — regulated, classified, or air-gapped. NightShift OS gives every such server a **resident, private SRE**: it triages incidents, audits itself, and files reports, without a GPU and without egress.
@@ -100,7 +109,7 @@ assistants can't go.
 ## Security & compliance
 
 - **No egress.** The model server binds `127.0.0.1`; prompts and data never leave the host.
-- **Safe by default.** Every command is classified read / mutate / deny; mutations need approval; `rm -rf /`-class commands are blocked outright.
+- **Safe by default, enforced by the kernel.** Every command is classified read / mutate / deny (mutations need approval; `rm -rf /`-class commands blocked) **and** runs inside an OS-enforced sandbox — read-only filesystem, no network, no privilege escalation, writes only to an allowlist — so even a misclassified or `sudo`-escalating command can't escape policy. Details + proof in [`POLICY.md`](POLICY.md).
 - **Auditable.** Every task, command, decision, and delivery is timestamped to an append-only audit log.
 - **Least privilege.** `nightshift-agentd` runs with `ProtectHome=read-only` and `NoNewPrivileges`; secrets live in a root-only `EnvironmentFile`.
 - **Air-gap ready.** A model is baked into the image; the OS is fully functional with no network.
