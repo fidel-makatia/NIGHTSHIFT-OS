@@ -1,0 +1,18 @@
+[Unit]
+Description=NightShift Q2_K tier — llama.cpp served through the hand-written SMMLA i8mm kernel
+After=network.target
+
+[Service]
+Type=simple
+# Load the SMMLA-patched libggml (the hand-written i8mm GEMM for the Q2_K K-quant) instead of
+# stock. Build it from the sister repo's kernels/ patch; here it lives in /data/llama-q2k-lib.
+# When a Q2_K matmul runs, the server logs: "[NightShift] SMMLA Q2_K kernel ACTIVE ...".
+Environment=LD_LIBRARY_PATH=/data/llama-q2k-lib
+ExecStart=/opt/nightshift/bin/llama-server -m /opt/nightshift/models/q2k.gguf \
+  -t 48 -c 4096 --host 127.0.0.1 --port 8081 --jinja --alias nightshift-q2k \
+  --spec-type ngram-simple --spec-draft-n-max 16 --spec-ngram-simple-size-n 8 --spec-ngram-simple-min-hits 1
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
