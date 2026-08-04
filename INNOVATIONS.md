@@ -17,7 +17,7 @@ applies only to specific model tiers and what is still research.
 | **iq1_s / VQ compute-wall** (i-quants decode ~27× slower than q4_K; the reason WASTE stays <1 tok/s) | ✅ **used — decision** | This is *why* the flagship avoids i-quants and uses **Q4_0** (i8mm-friendly) instead. |
 | **Hand-written SMMLA Q2_K kernel** (1.41× over llama.cpp, bit-exact) | ✅ **live in the Q2_K tier (proven)** | Wired into `libggml` and **running in a live Q2_K `llama-server`** (`nightshift-llm-q2k`, `:8081`, `LD_LIBRARY_PATH=/data/llama-q2k-lib`). When a Q2_K matmul runs, the server logs `[NightShift] SMMLA Q2_K kernel ACTIVE in inference path`. It accelerates the **Q2_K** GEMM only (the Q4_0 flagship uses KleidiAI instead). Honest caveats: it's a 1.41× isolated-GEMM win that didn't move end-to-end at 1.5B, and the demo model (1.5B-Q2_K) is low quality — the real Q2_K quality model is **Kimi K2 (1T)**. |
 | **Kimi K3 (2.8T) on one Arm CPU** (first stable RAM-resident K3) | ⚙️ **available tier** | K3 can be served as a "max-capability" tier on a big-RAM host, but at ~2 tok/s it's too slow for interactive agent loops — so the **flagship is Maverick** for responsiveness. |
-| **FGEQ** (frequency-graded expert quantization) | ⛔ **research / roadmap** | A feasibility simulation, not a shipped codec — **not used** in the OS. Would require a real GGUF variant + kernel dispatch. |
+| **FGEQ** (frequency-graded expert quantization) | 🔬 **real codec built + measured** (not yet in serving) | Upgraded from a simulation to a **real codec** (`fgeq/fgeq_codec.py` in the research repo): on real Qwen3-30B experts it cuts **activation-weighted error ~29% at iso-footprint** (measured, not simulated). Not yet in the OS serving path — running mixed per-expert precision needs a custom ggml kernel inside llama.cpp's stacked expert tensor. |
 
 ## Model tiers and which innovations apply
 
@@ -36,5 +36,7 @@ The OS **uses the applicable innovations, live**: the active-params/RAM-resident
 **findings** drove the flagship design (Maverick Q4_0, resident, KleidiAI-accelerated);
 **speculative decoding** is wired into the serving path (measured 17.5→23.1 tok/s, accuracy-free);
 and the **hand-written SMMLA kernel** now runs in a live **Q2_K tier** (`:8081`, proven by the
-server log). **K3** is an available max-capability tier; **FGEQ** remains research. Nothing here is
-claimed as used unless it actually runs in the OS — verified on the Azure Cobalt 100 host.
+server log). **K3** is an available max-capability tier; **FGEQ** is now a **real codec** (measured ~29% lower
+activation-weighted error at iso-footprint on real weights) but is **not yet in the serving path**
+(needs a per-expert mixed-precision ggml kernel). Nothing here is claimed as *used in serving* unless
+it actually runs in the OS — verified on the Azure Cobalt 100 host.
