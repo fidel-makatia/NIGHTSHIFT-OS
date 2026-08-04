@@ -89,7 +89,8 @@ After=network.target
 [Service]
 Environment=LD_LIBRARY_PATH=/opt/nightshift/lib
 ExecStart=/opt/nightshift/bin/llama-server -m /opt/nightshift/models/llama.gguf \
-  -t 4 -c 8192 --host 127.0.0.1 --port 8080 --jinja --alias nightshift
+  -t 4 -c 8192 --host 127.0.0.1 --port 8080 --jinja --alias nightshift \
+  --spec-type ngram-simple --spec-draft-n-max 16 --spec-ngram-simple-size-n 8 --spec-ngram-simple-min-hits 1
 Restart=on-failure
 RestartSec=5
 [Install]
