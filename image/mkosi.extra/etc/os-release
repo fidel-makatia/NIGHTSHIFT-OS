@@ -1,0 +1,5 @@
+NAME="NightShift OS"
+PRETTY_NAME="NightShift OS 0.1 (agentic · Arm · GPU-free)"
+ID=nightshift
+ID_LIKE=debian
+VERSION="0.1"

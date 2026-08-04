@@ -1,0 +1,4 @@
+image/nightshift-os.raw
+image/*.raw
+image/.mkosi-*
+**/__pycache__/

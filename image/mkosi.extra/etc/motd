@@ -1,0 +1,6 @@
+
+  N I G H T S H I F T   O S   ·  agentic · Arm · GPU-free
+  ---------------------------------------------------------
+  A local Llama runs this machine. Talk to it:  nsh "<what you want done>"
+  Web console :8088   ·   agentic terminal :8091   ·   CI :8090
+  Everything stays on this box. Actions are gated and audited.

@@ -107,7 +107,7 @@ assistants can't go.
 
 ## Build the bootable distro
 
-`distro/build-nightshift-os.sh` produces a bootable **Ubuntu-noble arm64** image with the model, agent, web console, and background runtime baked in as systemd services. Proven to boot via `systemd-nspawn`; a bare-metal/cloud disk image is one downstream `mkosi` step. See [`distro/README.md`](distro/README.md).
+Two real paths: **[`distro/`](distro/README.md)** — `build-nightshift-os.sh` builds an Ubuntu-noble arm64 rootfs with the model, agent, web console, CI, and background runtime baked in as systemd services (proven to boot via `systemd-nspawn`). **[`image/`](image/README.md)** — an [`mkosi`](https://github.com/systemd/mkosi) project that builds a **standalone-bootable UEFI disk image** (GPT + ESP + systemd-boot + its own kernel), **booted as a VM in QEMU under UEFI firmware all the way to the NightShift OS login shell** (capture in `image/README.md`). It is a Linux *distribution* (Debian/Ubuntu-based), not a new kernel — "OS" in the sense Ubuntu/RHEL/Android are.
 
 ## How it differs from a normal Linux server
 
@@ -115,7 +115,7 @@ Same kernel and userland — the difference is that an **agent is infrastructure
 
 ## Status & honest scope
 
-A working system, not a finished product. The agent's guardrails are the `nsh` allow/deny classifier plus the audit log — a strong supervised-operator control, not yet a sandboxed policy engine (RBAC, seccomp, per-command dry-run). Connector integrations are real and work once credentials/webhooks are supplied. The distro is proven to boot under `systemd-nspawn`; a full bare-metal ISO is the next packaging step. Benchmarks and the Arm-kernel research behind the model choices live in the sister repo, [NightShift (llama-on-Arm)](https://github.com/fidel-makatia/NightShift-llama-on-Arm-CPUs).
+A working system, not a finished product. The agent's guardrails are the `nsh` allow/deny classifier plus the audit log — a strong supervised-operator control, not yet a sandboxed policy engine (RBAC, seccomp, per-command dry-run). Connector integrations are real and work once credentials/webhooks are supplied. The OS boots as a standalone VM from a UEFI disk image (systemd-boot + its own kernel → the NightShift login shell — see [`image/`](image/README.md)) and also under `systemd-nspawn`; it is a Linux distribution, not a new kernel. Benchmarks and the Arm-kernel research behind the model choices live in the sister repo, [NightShift (llama-on-Arm)](https://github.com/fidel-makatia/NightShift-llama-on-Arm-CPUs).
 
 ## License
 

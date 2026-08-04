@@ -1,0 +1,9 @@
+[Unit]
+Description=NightShift OS welcome banner
+After=multi-user.target
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/bash -c "echo; echo \"==== NightShift OS booted (kernel $(uname -r), $(nproc) cores) ====\"; sed -n 2p /etc/os-release; echo"
+[Install]
+WantedBy=multi-user.target
