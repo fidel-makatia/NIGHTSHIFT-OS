@@ -1,0 +1,80 @@
+[
+  {"card": {"kicker": "NightShift",
+            "title": "An agentic operating system for Arm CPUs",
+            "title_size": 44,
+            "subtitle": "A local LLM runs the machine — you operate it, and it operates itself, in plain English. GPU-free, on-prem, air-gapped. Every number and screen in this video is captured live from one Azure Arm VM.",
+            "seconds": 6.0}},
+
+  {"card": {"kicker": "The gap",
+            "title": "Agentic AI is trapped behind GPUs and the cloud",
+            "title_size": 38,
+            "subtitle": "Enterprises already run huge Arm CPU fleets — Azure Cobalt, AWS Graviton, Ampere. But agentic AI needs GPUs and SaaS APIs — off-limits to regulated, classified, air-gapped, and cost-sensitive infrastructure. That's most of the enterprise.",
+            "seconds": 6.0}},
+
+  {"card": {"kicker": "What I built",
+            "title": "The agent is the operating layer",
+            "title_size": 40,
+            "subtitle": "A local flagship Llama as a first-class OS service, plus a CLI, a web console, an agentic terminal, background agents, and container-native CI — on the Arm CPUs you already own. Nothing leaves the box.",
+            "seconds": 5.5}},
+
+  {"image": {"path": "video/nsos_desktop.png",
+             "caption": "A real desktop — the NightShift agent baked in, backed by a 400B Llama running on the CPU.",
+             "seconds": 5.0}},
+
+  {"card": {"kicker": "It does real enterprise work",
+            "title": "Dev · DevOps · Ops — in natural language",
+            "title_size": 40,
+            "subtitle": "One ask; the agent investigates and acts, with every command approved and sandboxed.",
+            "seconds": 3.8}},
+
+  {"term": {"title": "root@nightshift — the agent working (Llama-4-Maverick)",
+            "segments": [
+              ["cmd", "nsh \"write a stats module and test it in a clean container\""],
+              ["out", "    $ printf ... > stats.py     $ podman run --rm python:3.12 python stats.py", 0.6],
+              ["out", "    answer: The tests passed.", 0.7],
+              ["cmd", "nsh \"a container failed — find it and root-cause it\""],
+              ["out", "    $ podman ps -a        payments  Exited (1)", 0.5],
+              ["out", "    $ podman logs payments   FATAL: cannot connect to db at 10.0.0.5:5432", 0.5],
+              ["out", "    answer: Root cause: database connection failure. Fix: verify DB IP/port + network.", 0.8]
+            ],
+            "end_hold": 1.4}},
+
+  {"card": {"kicker": "Safe for the enterprise",
+            "title": "The agent cannot exceed policy — enforced by the kernel",
+            "title_size": 34,
+            "subtitle": "Not a classifier that 'decides not to' — an OS sandbox that makes violations impossible.",
+            "seconds": 3.8}},
+
+  {"term": {"title": "root@nightshift — policy sandbox (auto-approved, still contained)",
+            "segments": [
+              ["cmd", "nsh \"create /etc/nstest\"    # auto-approved, and it even tries sudo"],
+              ["out", "    $ printf ... > /etc/nstest        Permission denied  (read-only filesystem)", 0.6],
+              ["out", "    $ sudo printf ... > /etc/nstest   Permission denied  (NoNewPrivileges)", 0.6],
+              ["out", "    $ ls /etc/nstest                  No such file  ->  nothing escaped", 0.8],
+              ["out", "# read-only FS · no network · no privilege escalation · writes only to an allowlist · audited", 0.4]
+            ],
+            "end_hold": 1.4}},
+
+  {"card": {"kicker": "The moat",
+            "title": "I make CPUs do what people think needs a GPU",
+            "title_size": 36,
+            "subtitle": "Novel Arm-CPU inference research — the reason NightShift is fast enough to be real.",
+            "seconds": 4.0}},
+
+  {"term": {"title": "measured on one Azure Cobalt 100 (Neoverse-N2), no GPU",
+            "segments": [
+              ["out", "  first stable CPU inference of a 2.8-trillion-param model on Arm  (Kimi K3)", 0.6],
+              ["out", "  hand-written i8mm SMMLA kernel BEATS production llama.cpp   1.41x, bit-exact", 0.6],
+              ["out", "  speculative decoding, wired in, accuracy-free           17.5 -> 23.1 tok/s", 0.6],
+              ["out", "  flagship Llama-4-Maverick (400B, 17B active)            22 tok/s, RAM-resident", 0.6],
+              ["out", "  RAM-resident beats every public streaming engine        ~7.6x on the same box", 0.6],
+              ["out", "# active params, not total size, set CPU speed. That's the unlock.", 0.4]
+            ],
+            "end_hold": 1.6}},
+
+  {"card": {"kicker": "NightShift",
+            "title": "On-prem agentic infrastructure for every Arm server",
+            "title_size": 34,
+            "subtitle": "Today: a working agentic OS + desktop + container-native CI, live on one Arm node, on novel CPU-inference research. Next: fleet control-plane, deeper hardening, GA. On-prem, GPU-free, on the hardware enterprises already own.",
+            "seconds": 6.5}}
+]
